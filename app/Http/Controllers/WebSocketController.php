@@ -106,9 +106,9 @@ class WebSocketController extends Controller
      */
     public function handleUpload(Request $request, string $clientId)
     {
-        $chunkNumber = (int)$request->input('chunkNumber', $request->header('X-Chunk-Number', 0));
-        $totalChunks = (int)$request->input('totalChunks', $request->header('X-Total-Chunks', 0));
-        $chunkSize = (int)$request->input('chunkSize', $request->header('X-Chunk-Size', 0));
+        $chunkNumber = (int) $request->input('chunkNumber', $request->header('X-Chunk-Number', 0));
+        $totalChunks = (int) $request->input('totalChunks', $request->header('X-Total-Chunks', 0));
+        $chunkSize = (int) $request->input('chunkSize', $request->header('X-Chunk-Size', 0));
         $uploadId = $request->input('uploadId', $request->header('X-Upload-Id'));
 
         // Validate required parameters
@@ -268,66 +268,25 @@ class WebSocketController extends Controller
     }
 
     /**
-     * Get upload progress for a resumable upload.
-     */
-    public function getUploadProgress(string $uploadId)
-    {
-        $tempDir = storage_path("uploads/temp/{$uploadId}");
-
-        if (!is_dir($tempDir)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Upload session not found',
-                'uploadId' => $uploadId
-            ], 404);
-        }
-
-        $chunks = glob("{$tempDir}/chunk_*");
-        return response()->json([
-            'status' => 'progress',
-            'uploadId' => $uploadId,
-            'chunksReceived' => count($chunks),
-            'chunks' => array_map(function ($path) {
-                return (int)basename($path, 'chunk_');
-            }, $chunks)
-        ]);
-    }
-
-    /**
-     * Cancel/abort an upload session and clean up temporary files.
-     */
-    public function abortUpload(string $uploadId)
-    {
-        $tempDir = storage_path("uploads/temp/{$uploadId}");
-        $this->cleanupTempDir($tempDir);
-
-        return response()->json([
-            'status' => 'cancelled',
-            'message' => 'Upload cancelled and temporary files cleaned up',
-            'uploadId' => $uploadId
-        ]);
-    }
-
-    /**
      * List all downloaded files from storage.
      */
     public function downloads()
     {
-        $disk  = Storage::disk('local');
+        $disk = Storage::disk('local');
         $paths = $disk->files('downloads');
 
         $files = collect($paths)->map(function ($path) use ($disk) {
-            $name     = basename($path);
-            $bytes    = $disk->size($path);
+            $name = basename($path);
+            $bytes = $disk->size($path);
             $modified = date('Y-m-d H:i', $disk->lastModified($path));
 
             // Extract client ID from filename pattern: {clientId}_100mbfile.txt
             $client = Str::before($name, '_');
 
             return [
-                'name'     => $name,
-                'client'   => $client ?: 'unknown',
-                'size'     => $this->formatBytes($bytes),
+                'name' => $name,
+                'client' => $client ?: 'unknown',
+                'size' => $this->formatBytes($bytes),
                 'modified' => $modified,
             ];
         })->sortByDesc('modified')->values()->all();
@@ -340,9 +299,12 @@ class WebSocketController extends Controller
      */
     private function formatBytes(int $bytes): string
     {
-        if ($bytes >= 1073741824) return round($bytes / 1073741824, 2) . ' GB';
-        if ($bytes >= 1048576)    return round($bytes / 1048576, 2) . ' MB';
-        if ($bytes >= 1024)       return round($bytes / 1024, 2) . ' KB';
+        if ($bytes >= 1073741824)
+            return round($bytes / 1073741824, 2) . ' GB';
+        if ($bytes >= 1048576)
+            return round($bytes / 1048576, 2) . ' MB';
+        if ($bytes >= 1024)
+            return round($bytes / 1024, 2) . ' KB';
         return $bytes . ' B';
     }
 }
